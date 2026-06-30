@@ -32,6 +32,7 @@
             max-height: 70vh;
             overflow-y: auto;
             pointer-events: auto;
+            z-index: 5;
         }
         #ui h2 { margin-top: 0; color: #f1c40f; margin-bottom: 5px; font-size: 18px; }
         #ui p.hint { color:#aaa; font-weight:normal; margin-bottom:10px; font-size: 13px; }
@@ -44,6 +45,42 @@
         .clickable-item:hover { background: rgba(255,255,255,0.2); }
         .emoji-legend { display: inline-block; width: 22px; text-align: center; }
 
+        /* Érintőképernyős irányító gombok (D-pad) - Jobb alsó sarok */
+        #touch-controls {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 160px;
+            height: 160px;
+            display: none; /* Csak érintőkijelzőn kapcsoljuk be JS-ből */
+            z-index: 10;
+        }
+        .ctrl-btn {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            touch-action: none;
+        }
+        .ctrl-btn:active {
+            background: rgba(255, 255, 255, 0.6);
+            color: black;
+        }
+        #ctrl-up { top: 0; left: 55px; }
+        #ctrl-down { bottom: 0; left: 55px; }
+        #ctrl-left { top: 55px; left: 0; }
+        #ctrl-right { top: 55px; right: 0; }
+
         /* Fejlesztői gomb - BAL ALSÓ sarok */
         #dev-btn {
             position: absolute;
@@ -53,6 +90,7 @@
             border-radius: 5px; cursor: pointer;
             font-weight: bold; font-size: 14px;
             box-shadow: 0 -2px 6px rgba(0,0,0,0.3);
+            z-index: 5;
         }
         #dev-btn:hover { background: #c0392b; }
         
@@ -67,6 +105,7 @@
             flex-direction: column; gap: 8px;
             width: 250px;
             box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            z-index: 5;
         }
         .dev-row { display: flex; justify-content: space-between; align-items: center; }
         .dev-row label { font-size: 13px; }
@@ -98,9 +137,10 @@
 <body>
     <div id="ui">
         <h2>Kalózok Szigete</h2>
-        <p class="hint">Mozgás: Nyilak / Érintés | Zoom: Görgő<br>Kattints bármire az infóhoz!</p>
+        <p class="hint">Mozgás: Nyilak / Képernyő gombok<br>Infó: Kattintás (iPaden dupla koppintás)!</p>
         
         <div class="clickable-item" data-key="🧍"><span class="emoji-legend">🧍</span> Játékos</div>
+        <div class="clickable-item" data-key="🛶"><span class="emoji-legend">🛶</span> Csónak</div>
         <div class="clickable-item" data-key="🦹"><span class="emoji-legend">🦹</span> Kalóz / Matróz</div>
         <div class="clickable-item" data-key="🐗"><span class="emoji-legend">🐗</span> Vaddisznó</div>
         <div class="clickable-item" data-key="🐇"><span class="emoji-legend">🐇</span> Nyuszi</div>
@@ -114,6 +154,13 @@
         <div class="clickable-item" data-key="🟨"><span class="emoji-legend">🟨</span> Homok</div>
         <div class="clickable-item" data-key="🟩"><span class="emoji-legend">🟩</span> Fű</div>
         <div class="clickable-item" data-key="❌"><span class="emoji-legend">❌</span> Elásott kincs</div>
+    </div>
+
+    <div id="touch-controls">
+        <button id="ctrl-up" class="ctrl-btn">▲</button>
+        <button id="ctrl-left" class="ctrl-btn">◄</button>
+        <button id="ctrl-right" class="ctrl-btn">►</button>
+        <button id="ctrl-down" class="ctrl-btn">▼</button>
     </div>
 
     <button id="dev-btn">⚙️ Pálya paraméterei</button>
@@ -141,7 +188,8 @@
 
     <script>
         const INFO_DATA = {
-            '🧍': { title: 'Játékos', desc: 'Te magad vagy. A célod megtalálni az elásott kincset a szigeten.' },
+            '🧍': { title: 'Játékos', desc: 'Te magad vagy. A célod megtalálni az elásott kincset a szigeten, majd épségben visszatérni a csónakhoz.' },
+            '🛶': { title: 'Csónak', desc: 'A hűséges ladikod. Csak ebben ülve tudsz beevezni a mély tengerre. Ha szárazföldre lépsz, itt hagyod a parton.' },
             '🦹': { title: 'Kalóz', desc: 'Veszélyes zsivány, aki a szigeten őrjáratozik. Jobb elkerülni!' },
             '🐗': { title: 'Vaddisznó', desc: 'Agresszív állat, ha meglát, lehet hogy neked ront.' },
             '🐇': { title: 'Nyuszi', desc: 'Ártalmatlan, békés kis jószág. Nagyon gyorsan szalad a fűben.' },
@@ -150,10 +198,10 @@
             '🐟': { title: 'Hal', desc: 'Békésen úszkál a tengerben.' },
             '🌴': { title: 'Pálmafa', desc: 'Tipikus trópusi növény. Nem tudsz átmenni rajta, és a kilátást is takarja.' },
             '🪨': { title: 'Szikla', desc: 'Masszív kőtömb. Akadályoz a mozgásban és a látásban.' },
-            '🌊': { title: 'Tenger', desc: 'Sós víz, ide már nem tudsz bemenni úszni.' },
-            '🟨': { title: 'Homok', desc: 'A tengerpart meleg, homokos része.' },
+            '🌊': { title: 'Tenger', desc: 'Mély, sós víz. Gyalogosan járhatatlan, csak csónakkal evezhetsz rá.' },
+            '🟨': { title: 'Homok', desc: 'A tengerpart meleg, homokos része. Itt kötöttél ki a csónakoddal.' },
             '🟩': { title: 'Fű', desc: 'Kellemes, puha talaj a sziget belsejében.' },
-            '❌': { title: 'Elásott kincs', desc: 'A legendás kalózkincs! Ha rálépsz, megnyered a játékot!' }
+            '❌': { title: 'Elásott kincs', desc: 'A legendás kalózkincs! Ásd ki, majd siess vissza a csónakodhoz a győzelemért!' }
         };
 
         const canvas = document.getElementById('gameCanvas');
@@ -163,18 +211,11 @@
 
         // --- A HOMÁLYOSODÁS JAVÍTÁSA (HD Canvas skálázás) ---
         function resize() {
-            // Lekérdezzük a kijelző képpontsűrűségét (Retina/DPI)
             const dpr = window.devicePixelRatio || 1;
-            
-            // A Canvas belső pixel méretei
             canvas.width = window.innerWidth * dpr;
             canvas.height = window.innerHeight * dpr;
-            
-            // A logika számára továbbra is a CSS méretekkel dolgozunk
             width = window.innerWidth;
             height = window.innerHeight;
-            
-            // Felskálázzuk a rajzoló kontextust, így automatikusan élesít a böngésző
             ctx.scale(dpr, dpr);
         }
         window.addEventListener('resize', resize);
@@ -205,6 +246,11 @@
         let map = []; let discoveredMap = []; let entities = [];
         let player = { x: 0, y: 0, emoji: '🧍' }; 
         let treasureFound = false;
+        
+        // Csónak változók
+        let hasBoat = false;
+        let boatPos = { x: -1, y: -1 };
+        let gameWon = false;
 
         const devMenu = document.getElementById('dev-menu');
         document.getElementById('dev-btn').addEventListener('click', () => {
@@ -241,7 +287,6 @@
             infoPopup.style.display = 'block';
             
             let px = x + 15; let py = y + 15;
-            // Ha kilógna a képernyőből, balra és feljebb toljuk
             if (px + 280 > width) px = x - 280;
             if (py + 150 > height) py = y - 150;
             
@@ -259,13 +304,22 @@
             });
         });
 
-        // --- Érintőképernyő érzékelése ---
+        // --- Érintőképernyő / iPad érzékelés ---
         const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
         let lastClickTime = 0;
 
-        function showInfo(gridX, gridY, clientX, clientY) {
+        if (isTouchDevice) {
+            document.getElementById('touch-controls').style.display = 'flex';
+        }
+
+        function showGridInfo(gridX, gridY, clientX, clientY) {
             if (gridX === player.x && gridY === player.y) {
                 showPopup('🧍', clientX, clientY);
+                return;
+            }
+            // Ha a csónak nincs a játékosnál, és arra kattintunk
+            if (!hasBoat && gridX === boatPos.x && gridY === boatPos.y) {
+                showPopup('🛶', clientX, clientY);
                 return;
             }
 
@@ -282,7 +336,7 @@
             showPopup(TILE_TO_KEY[tile], clientX, clientY);
         }
 
-        // --- Újragondolt kattintáskezelő ---
+        // Kattintáskezelő a térképen infóhoz
         canvas.addEventListener('click', (e) => {
             let size = BASE_TILE_SIZE * zoom;
             let offsetX = width / 2 - (player.x + 0.5) * size;
@@ -291,47 +345,95 @@
             let gridX = Math.floor((e.clientX - offsetX) / size);
             let gridY = Math.floor((e.clientY - offsetY) / size);
 
-            // Ne történjen semmi, ha a pályán kívül, vagy felfedezetlen területre kattintunk
             if (gridX < 0 || gridX >= MAP_SIZE || gridY < 0 || gridY >= MAP_SIZE) return;
             if (!discoveredMap[gridY][gridX]) return;
 
-            // Időbélyeg a dupla kattintás érzékeléséhez
             let now = Date.now();
-            let isDoubleClick = (now - lastClickTime) < 350; // 350 milliszekundum a limit
+            let isDoubleClick = (now - lastClickTime) < 350;
             lastClickTime = now;
 
             if (isTouchDevice) {
                 if (isDoubleClick) {
-                    // IPAD - DUPLA KATTINTÁS: Infó megjelenítése
-                    showInfo(gridX, gridY, e.clientX, e.clientY);
-                } else {
-                    // IPAD - SZIMPLA KATTINTÁS: Mozgás, ha szomszédos mező
-                    let dx = gridX - player.x;
-                    let dy = gridY - player.y;
-                    
-                    // Csak fel/le vagy jobbra/balra mozgás (pontosan 1 mező távolság)
-                    if ((Math.abs(dx) === 1 && dy === 0) || (Math.abs(dy) === 1 && dx === 0)) {
-                        let tile = map[gridY][gridX];
-                        if (!isObstacle(tile)) { // Akadály-ellenőrzés (tenger, fa, szikla)
-                            player.x = gridX; 
-                            player.y = gridY;
-                            if (tile === TILE_TREASURE) {
-                                treasureFound = true; 
-                                map[gridY][gridX] = TILE_GRASS; 
-                            }
-                        }
-                    }
+                    // IPAD - KÉT KATTINTÁSRA (Dupla kopp): Infó ablak
+                    showGridInfo(gridX, gridY, e.clientX, e.clientY);
                 }
             } else {
-                // LAPTOP/ASZTALI GÉP - EREDETI MŰKÖDÉS: Egy kattintásra rögtön infó
-                showInfo(gridX, gridY, e.clientX, e.clientY);
+                // LAPTOP - EGY KATTINTÁSRA: Azonnali infó ablak
+                showGridInfo(gridX, gridY, e.clientX, e.clientY);
             }
         });
 
-        function startGame() {
-            map = []; discoveredMap = []; entities = []; treasureFound = false;
-            player.x = Math.floor(MAP_SIZE / 2); player.y = Math.floor(MAP_SIZE / 2);
+        // --- Központi Játékos Mozgás Logika ---
+        function movePlayer(dx, dy) {
+            if (gameWon) return;
+            let nx = player.x + dx;
+            let ny = player.y + dy;
 
+            if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE) {
+                let tile = map[ny][nx];
+                
+                if (isObstacle(tile)) return; // Sziklák és fák blokkolnak
+
+                if (tile === TILE_SEA) {
+                    // Csak akkor léphetünk a tengerre, ha nálunk van a csónak, vagy pont a csónakra lépünk rá
+                    if (hasBoat || (nx === boatPos.x && ny === boatPos.y)) {
+                        player.x = nx;
+                        player.y = ny;
+                        
+                        if (!hasBoat && nx === boatPos.x && ny === boatPos.y) {
+                            hasBoat = true; // Beszálltunk a csónakba
+                        }
+                    } else {
+                        return; // Csónak nélkül nem lehet a sós vízre menni
+                    }
+                } else {
+                    // Szárazföldre lépés (Homok, Fű, Kincs)
+                    
+                    // Ha csónakban evezve érkezünk a víz felől a szárazföldre, ott hagyjuk a csónakot a vízen
+                    if (hasBoat && map[player.y][player.x] === TILE_SEA) {
+                        boatPos.x = player.x;
+                        boatPos.y = player.y;
+                        hasBoat = false;
+                    }
+
+                    player.x = nx;
+                    player.y = ny;
+
+                    if (tile === TILE_TREASURE) {
+                        treasureFound = true; 
+                        map[ny][nx] = TILE_GRASS; 
+                    }
+                    
+                    // Ha szárazföldön lépünk rá a csónakra (Pl. indító pozíció a homokban)
+                    if (!hasBoat && player.x === boatPos.x && player.y === boatPos.y) {
+                        hasBoat = true;
+                    }
+                }
+
+                // NYERÉSI FELTÉTEL: Megvan a kincs ÉS sikeresen visszaértünk a csónak koordinátáira
+                if (treasureFound && player.x === boatPos.x && player.y === boatPos.y) {
+                    gameWon = true;
+                }
+            }
+        }
+
+        // Érintőgombok eseménykezelői (Pointerdown a gyors reagálásért iPaden)
+        function bindControl(id, dx, dy) {
+            document.getElementById(id).addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                movePlayer(dx, dy);
+            });
+        }
+        bindControl('ctrl-up', 0, -1);
+        bindControl('ctrl-down', 0, 1);
+        bindControl('ctrl-left', -1, 0);
+        bindControl('ctrl-right', 1, 0);
+
+        function startGame() {
+            map = []; discoveredMap = []; entities = []; 
+            treasureFound = false; gameWon = false; hasBoat = false;
+
+            // Alap pálya generálás (Sziget forma)
             for (let y = 0; y < MAP_SIZE; y++) {
                 let row = [], dRow = [];
                 for (let x = 0; x < MAP_SIZE; x++) {
@@ -354,8 +456,36 @@
                 map.push(row); discoveredMap.push(dRow);
             }
             
-            map[player.y][player.x] = TILE_GRASS;
+            // --- KEZDETI POZÍCIÓ: Keresünk egy tengerparti homokot, ami tenger mellett van ---
+            let startFound = false;
+            for (let y = 1; y < MAP_SIZE - 1; y++) {
+                for (let x = 1; x < MAP_SIZE - 1; x++) {
+                    if (map[y][x] === TILE_SAND) {
+                        let dirs = [[0,1], [0,-1], [1,0], [-1,0]];
+                        for (let d of dirs) {
+                            let sx = x + d[0]; let sy = y + d[1];
+                            if (map[sy][sx] === TILE_SEA) {
+                                player.x = x; player.y = y; // Játékos a homokon indít
+                                boatPos.x = sx; boatPos.y = sy; // Csónak mellette a vízen várakozik
+                                startFound = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (startFound) break;
+                }
+                if (startFound) break;
+            }
+
+            // Biztonsági mentés ha nem talált generáláskor partot (nagyon ritka)
+            if (!startFound) {
+                player.x = Math.floor(MAP_SIZE / 2); player.y = Math.floor(MAP_SIZE / 2);
+                map[player.y][player.x] = TILE_SAND;
+                boatPos.x = player.x - 1; boatPos.y = player.y;
+                map[boatPos.y][boatPos.x] = TILE_SEA;
+            }
             
+            // Kincs elhelyezése a fűben
             let tx, ty;
             do {
                 tx = Math.floor(Math.random() * (MAP_SIZE - 4) + 2);
@@ -363,6 +493,7 @@
             } while (map[ty][tx] !== TILE_GRASS);
             map[ty][tx] = TILE_TREASURE;
 
+            // Szörnyek / Állatok lepakolása
             spawnEntity('🦹', [TILE_GRASS, TILE_SAND], COUNTS.pirate, 90);
             spawnEntity('🐗', [TILE_GRASS], COUNTS.boar, 80);
             spawnEntity('🐇', [TILE_GRASS], COUNTS.bunny, 60); 
@@ -389,7 +520,7 @@
             }
         }
 
-        function isObstacle(tile) { return tile === TILE_SEA || tile === TILE_TREE || tile === TILE_ROCK; }
+        function isObstacle(tile) { return tile === TILE_TREE || tile === TILE_ROCK; }
 
         function updateDiscoveredMap() {
             let visible = new Set();
@@ -422,21 +553,10 @@
         }
 
         window.addEventListener('keydown', (e) => {
-            let nx = player.x; let ny = player.y;
-            if (e.key === 'ArrowUp') ny--;
-            if (e.key === 'ArrowDown') ny++;
-            if (e.key === 'ArrowLeft') nx--;
-            if (e.key === 'ArrowRight') nx++;
-
-            if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE) {
-                let tile = map[ny][nx];
-                if (!isObstacle(tile)) {
-                    player.x = nx; player.y = ny;
-                    if (tile === TILE_TREASURE) {
-                        treasureFound = true; map[ny][nx] = TILE_GRASS; 
-                    }
-                }
-            }
+            if (e.key === 'ArrowUp') movePlayer(0, -1);
+            if (e.key === 'ArrowDown') movePlayer(0, 1);
+            if (e.key === 'ArrowLeft') movePlayer(-1, 0);
+            if (e.key === 'ArrowRight') movePlayer(1, 0);
         });
 
         window.addEventListener('wheel', (e) => {
@@ -479,13 +599,12 @@
             ctx.fillRect(0, 0, width, height);
 
             let size = BASE_TILE_SIZE * zoom;
-            
-            // Kerekítjük a koordinátákat a tökéletes pozícionálásért
             let offsetX = Math.floor(width / 2 - (player.x + 0.5) * size);
             let offsetY = Math.floor(height / 2 - (player.y + 0.5) * size);
 
             let visibleSet = updateDiscoveredMap();
 
+            // Csempék rajzolása
             for (let y = 0; y < MAP_SIZE; y++) {
                 for (let x = 0; x < MAP_SIZE; x++) {
                     let isVisible = visibleSet.has(`${x},${y}`);
@@ -498,7 +617,6 @@
                     let tile = map[y][x];
 
                     ctx.fillStyle = BG_COLORS[tile];
-                    // Felfelé kerekítjük a csempe méretét az illesztési vonalak megelőzésére
                     ctx.fillRect(Math.floor(px), Math.floor(py), Math.ceil(size) + 1, Math.ceil(size) + 1);
 
                     if (tile === TILE_TREE) drawEmoji(ctx, '🌴', px, py, size);
@@ -518,6 +636,16 @@
                 }
             }
 
+            // Csónak kirajzolása a vízen, ha éppen nincs a játékosnál
+            if (!hasBoat && boatPos.x !== -1) {
+                if (discoveredMap[boatPos.y][boatPos.x]) {
+                    let b_px = offsetX + boatPos.x * size;
+                    let b_py = offsetY + boatPos.y * size;
+                    drawEmoji(ctx, '🛶', b_px, b_py, size);
+                }
+            }
+
+            // Éntitások (Kalózok, Állatok) kirajzolása
             entities.forEach(e => {
                 if (visibleSet.has(`${e.x},${e.y}`)) {
                     e.lastSeenX = e.x; e.lastSeenY = e.y; e.everSeen = true;
@@ -530,6 +658,7 @@
                 }
             });
 
+            // Játékos kirajzolása
             let p_px = offsetX + player.x * size;
             let p_py = offsetY + player.y * size;
             
@@ -539,13 +668,31 @@
             ctx.arc(p_px + size/2, p_py + size/2, size * 0.45, 0, Math.PI*2);
             ctx.stroke();
             
+            // Ha benne ül a csónakban, a csónakot is alárajzoljuk
+            if (hasBoat) {
+                drawEmoji(ctx, '🛶', p_px, p_py, size);
+            }
             drawEmoji(ctx, player.emoji, p_px, p_py, size);
             
-            if (treasureFound) {
-                ctx.fillStyle = '#f1c40f'; ctx.font = 'bold 30px "Segoe UI"'; ctx.textAlign = 'center';
-                ctx.fillText('🏆 KINCS MEGTALÁLVA! 🏆', width/2, height/2 - 40);
-                ctx.strokeStyle = 'black'; ctx.lineWidth = 1;
-                ctx.strokeText('🏆 KINCS MEGTALÁLVA! 🏆', width/2, height/2 - 40);
+            // Kiírások állapotok szerint
+            if (treasureFound && !gameWon) {
+                ctx.fillStyle = '#f1c40f'; ctx.font = 'bold 24px "Segoe UI"'; ctx.textAlign = 'center';
+                ctx.fillText('❌ KINCS MEGTALÁLVA! ❌', width/2, height/2 - 60);
+                ctx.strokeStyle = 'black'; ctx.lineWidth = 1; ctx.strokeText('❌ KINCS MEGTALÁLVA! ❌', width/2, height/2 - 60);
+                
+                ctx.fillStyle = '#fff'; ctx.font = '18px "Segoe UI"';
+                ctx.fillText('Most siess vissza a csónakhoz a meneküléshez!', width/2, height/2 - 25);
+                ctx.strokeText('Most siess vissza a csónakhoz a meneküléshez!', width/2, height/2 - 25);
+            }
+
+            if (gameWon) {
+                ctx.fillStyle = '#2ecc71'; ctx.font = 'bold 32px "Segoe UI"'; ctx.textAlign = 'center';
+                ctx.fillText('🏆 JÁTÉK MEGNYERVE! 🏆', width/2, height/2 - 40);
+                ctx.strokeStyle = 'black'; ctx.lineWidth = 1; ctx.strokeText('🏆 JÁTÉK MEGNYERVE! 🏆', width/2, height/2 - 40);
+                
+                ctx.fillStyle = '#fff'; ctx.font = '18px "Segoe UI"';
+                ctx.fillText('Sikeresen elmenekültél a kalózkkinccsel!', width/2, height/2 + 5);
+                ctx.strokeText('Sikeresen elmenekültél a kalózkkinccsel!', width/2, height/2 + 5);
             }
         }
 
