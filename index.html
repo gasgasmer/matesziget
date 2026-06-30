@@ -19,6 +19,7 @@
             cursor: crosshair; 
             width: 100vw; 
             height: 100vh; 
+            touch-action: none; /* Ezzel tiltjuk le az iPad dupla-kopp nagyítását */
         }
         
         /* Fő felület (Jelmagyarázat) - Bal felül */
@@ -97,7 +98,7 @@
 <body>
     <div id="ui">
         <h2>Kalózok Szigete</h2>
-        <p class="hint">Mozgás: Nyilak | Zoom: Görgő<br>Kattints bármire az infóhoz!</p>
+        <p class="hint">Mozgás: Nyilak / Érintés | Zoom: Görgő<br>Kattints bármire az infóhoz!</p>
         
         <div class="clickable-item" data-key="🧍"><span class="emoji-legend">🧍</span> Játékos</div>
         <div class="clickable-item" data-key="🦹"><span class="emoji-legend">🦹</span> Kalóz / Matróz</div>
@@ -258,19 +259,13 @@
             });
         });
 
-        canvas.addEventListener('click', (e) => {
-            let size = BASE_TILE_SIZE * zoom;
-            let offsetX = width / 2 - (player.x + 0.5) * size;
-            let offsetY = height / 2 - (player.y + 0.5) * size;
+        // --- Érintőképernyő érzékelése ---
+        const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+        let lastClickTime = 0;
 
-            let gridX = Math.floor((e.clientX - offsetX) / size);
-            let gridY = Math.floor((e.clientY - offsetY) / size);
-
-            if (gridX < 0 || gridX >= MAP_SIZE || gridY < 0 || gridY >= MAP_SIZE) return;
-            if (!discoveredMap[gridY][gridX]) return;
-
+        function showInfo(gridX, gridY, clientX, clientY) {
             if (gridX === player.x && gridY === player.y) {
-                showPopup('🧍', e.clientX, e.clientY);
+                showPopup('🧍', clientX, clientY);
                 return;
             }
 
@@ -279,12 +274,58 @@
                 (ent.lastSeenX === gridX && ent.lastSeenY === gridY && ent.everSeen)
             );
             if (clickedEntity) {
-                showPopup(clickedEntity.emoji, e.clientX, e.clientY);
+                showPopup(clickedEntity.emoji, clientX, clientY);
                 return;
             }
 
             let tile = map[gridY][gridX];
-            showPopup(TILE_TO_KEY[tile], e.clientX, e.clientY);
+            showPopup(TILE_TO_KEY[tile], clientX, clientY);
+        }
+
+        // --- Újragondolt kattintáskezelő ---
+        canvas.addEventListener('click', (e) => {
+            let size = BASE_TILE_SIZE * zoom;
+            let offsetX = width / 2 - (player.x + 0.5) * size;
+            let offsetY = height / 2 - (player.y + 0.5) * size;
+
+            let gridX = Math.floor((e.clientX - offsetX) / size);
+            let gridY = Math.floor((e.clientY - offsetY) / size);
+
+            // Ne történjen semmi, ha a pályán kívül, vagy felfedezetlen területre kattintunk
+            if (gridX < 0 || gridX >= MAP_SIZE || gridY < 0 || gridY >= MAP_SIZE) return;
+            if (!discoveredMap[gridY][gridX]) return;
+
+            // Időbélyeg a dupla kattintás érzékeléséhez
+            let now = Date.now();
+            let isDoubleClick = (now - lastClickTime) < 350; // 350 milliszekundum a limit
+            lastClickTime = now;
+
+            if (isTouchDevice) {
+                if (isDoubleClick) {
+                    // IPAD - DUPLA KATTINTÁS: Infó megjelenítése
+                    showInfo(gridX, gridY, e.clientX, e.clientY);
+                } else {
+                    // IPAD - SZIMPLA KATTINTÁS: Mozgás, ha szomszédos mező
+                    let dx = gridX - player.x;
+                    let dy = gridY - player.y;
+                    
+                    // Csak fel/le vagy jobbra/balra mozgás (pontosan 1 mező távolság)
+                    if ((Math.abs(dx) === 1 && dy === 0) || (Math.abs(dy) === 1 && dx === 0)) {
+                        let tile = map[gridY][gridX];
+                        if (!isObstacle(tile)) { // Akadály-ellenőrzés (tenger, fa, szikla)
+                            player.x = gridX; 
+                            player.y = gridY;
+                            if (tile === TILE_TREASURE) {
+                                treasureFound = true; 
+                                map[gridY][gridX] = TILE_GRASS; 
+                            }
+                        }
+                    }
+                }
+            } else {
+                // LAPTOP/ASZTALI GÉP - EREDETI MŰKÖDÉS: Egy kattintásra rögtön infó
+                showInfo(gridX, gridY, e.clientX, e.clientY);
+            }
         });
 
         function startGame() {
